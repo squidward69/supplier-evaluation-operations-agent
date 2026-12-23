@@ -93,8 +93,6 @@ supplier-evaluation-operations-agent/
 ├── documentation/
 │   └── project-report.pdf
 │
-├── screenshots/
-│
 └── README.md
 ```
 

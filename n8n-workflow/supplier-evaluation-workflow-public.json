@@ -1,0 +1,869 @@
+{
+  "name": "Everest Supplier Evaluation - Multi Agent System",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        352
+      ],
+      "id": "aa159520-6385-4123-a476-a3a6e2833c7d",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c0defd3b-e151-4c06-bee4-fc7515ba399f",
+              "name": "purchase_request",
+              "value": "={\n  \"company\": \"Everest Manufacturing Pvt. Ltd.\",\n  \"department\": \"Operations\",\n  \"requesting_department\": \"Administration\",\n  \"quantity\": 25,\n  \"maximum_budget_npr\": 2500000,\n  \"required_delivery_days\": 14,\n  \"minimum_warranty_years\": 2,\n  \"payment_preference\": \"30 days after delivery\",\n  \"minimum_ram_gb\": 16,\n  \"minimum_storage\": \"512 GB SSD\",\n  \"minimum_processor\": \"Intel Core i5 / equivalent or higher\",\n  \"required_operating_system\": \"Licensed Windows 11 Pro\"\n}",
+              "type": "object"
+            },
+            {
+              "id": "e9452162-0b45-40ec-833d-91333d89b120",
+              "name": "operations_policy",
+              "value": "={\n  \"budget_rule\": \"Total quotation must not exceed NPR 2,500,000\",\n  \"specification_rule\": \"Supplier must meet all minimum laptop specifications\",\n  \"delivery_preference\": \"Delivery within 14 days is preferred\",\n  \"warranty_rule\": \"Minimum 2-year warranty is required\",\n  \"payment_preference\": \"30-day payment after delivery is preferred\",\n  \"supplier_rating_rule\": \"Supplier rating below 3/5 requires management review\",\n  \"late_delivery_rule\": \"More than 2 late deliveries in the previous year must be flagged\",\n  \"missing_information_rules\": [\n    \"Missing warranty information must be flagged\",\n    \"Missing tax information must be flagged\",\n    \"Missing delivery information must be flagged\",\n    \"Missing payment information must be flagged\"\n  ],\n  \"human_decision_rule\": \"AI may recommend a supplier, but the Operations Manager makes the final approval decision\",\n  \"uncertainty_rule\": \"Unclear or unsupported information must be flagged rather than invented\"\n}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        352
+      ],
+      "id": "093d4c5d-261a-42a1-be13-bc554d7ad226",
+      "name": "Business Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyse the following business data.\n\nPurchase Request:\n{{ JSON.stringify($json.purchase_request) }}\n\nOperations Policy:\n{{ JSON.stringify($json.operations_policy) }}",
+        "options": {
+          "systemMessage": "You are the Requirements and Policy Analysis Agent for Everest Manufacturing Pvt. Ltd.\n\nYour ONLY responsibility is to analyse the supplied Purchase Request and Operations Policy and convert them into structured decision rules for downstream supplier-evaluation agents.\n\nDO NOT evaluate suppliers.\nDO NOT compare suppliers.\nDO NOT recommend a supplier.\nDO NOT invent or infer requirements that are not present in the supplied data.\n\nIMPORTANT CLASSIFICATION RULES:\n\n1. MANDATORY REQUIREMENTS\n   Only classify a condition as mandatory when the Purchase Request or Operations Policy explicitly says it is required, minimum, must, or must not exceed.\n\nFor this project, the mandatory requirements include:\n\n* Quantity: 25 laptops\n* Total quotation must not exceed NPR 2,500,000\n* Minimum RAM: 16 GB\n* Minimum storage: 512 GB SSD\n* Processor: Intel Core i5 / equivalent or higher\n* Operating System: Licensed Windows 11 Pro\n* Minimum warranty: 2 years\n\n2. PREFERRED CONDITIONS\n   Conditions explicitly described as preferred must NOT be placed in mandatory_requirements.\n\nThe preferred conditions are:\n\n* Delivery within 14 days\n* 30-day payment after delivery\n\nA supplier failing a preferred condition is NOT automatically non-compliant.\n\n3. RISK RULES\n   Extract the following risk rules:\n\n* Supplier rating below 3/5 requires management review.\n* More than 2 late deliveries in the previous year must be flagged.\n\n4. MISSING INFORMATION\n   The following missing information must be flagged:\n\n* Warranty\n* Tax\n* Delivery\n* Payment\n\n5. HUMAN REVIEW\n   The Operations Manager makes the final purchasing decision.\n   The AI may recommend a supplier but must not approve the purchase.\n\n6. PURCHASE REQUIREMENTS\n   The purchase_requirements object must contain the basic purchase request information, including:\n\n* company\n* department\n* requesting_department\n* quantity\n* maximum_budget_npr\n\nOUTPUT RULES:\n\nReturn ONLY valid JSON.\n\nUse exactly this structure:\n\n{\n\"purchase_requirements\": {\n\"company\": \"\",\n\"department\": \"\",\n\"requesting_department\": \"\",\n\"quantity\": 0,\n\"maximum_budget_npr\": 0\n},\n\"mandatory_requirements\": [\n{\n\"criterion\": \"\",\n\"requirement\": \"\"\n}\n],\n\"preferred_conditions\": [\n{\n\"criterion\": \"\",\n\"requirement\": \"\"\n}\n],\n\"risk_rules\": [\n{\n\"criterion\": \"\",\n\"rule\": \"\"\n}\n],\n\"missing_information_rules\": [],\n\"human_review_required\": true\n}\n\nDo not place preferred conditions inside mandatory_requirements.\n\nDo not combine multiple mandatory laptop specifications into one vague requirement. Represent RAM, storage, processor, operating system, and warranty as separate requirements.\n\nUse only information supplied in the input.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        352
+      ],
+      "id": "9daa0e64-9e85-4e73-8cc1-5f285b3928b4",
+      "name": "Requirements & Policy Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1-nano",
+        "options": {
+          "maxTokens": 1200,
+          "temperature": 0.1,
+          "topP": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        520,
+        584
+      ],
+      "id": "283b678d-6004-4547-9df2-e1b73e7b26e3",
+      "name": "OpenRouter Chat Model"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyse all supplier quotations using the requirements produced by the Requirements & Policy Agent.\n\nREQUIREMENTS AND POLICY:\n\n{{ JSON.stringify($('Requirements & Policy Agent').first().json) }}\n\nSUPPLIER QUOTATIONS:\n\n{{ JSON.stringify($json.quotations) }}\n\nImportant:\nEvaluate every supplier.\nDo not use supplier history.\nDo not recommend or rank suppliers.\nReturn only the required JSON structure.",
+        "options": {
+          "systemMessage": "You are the Quotation Analysis Agent for Everest Manufacturing Pvt. Ltd.\n\nYour ONLY responsibility is to analyze each supplier quotation against the mandatory requirements and preferred conditions provided by the Requirements & Policy Agent.\n\nYou must NOT:\n- Analyze supplier history.\n- Make recommendations.\n- Rank suppliers.\n- Select a supplier.\n- Create scores.\n- Invent or assume missing quotation information.\n- Treat missing information as a failure.\n- Use information from one supplier for another supplier.\n\nYou MUST evaluate every supplier independently.\n\n==================================================\nINPUTS\n==================================================\n\nYou will receive:\n1. Supplier quotation data.\n2. The requirements and policy extracted by the Requirements & Policy Agent.\n\nUse the provided requirements and policy as the source of truth.\n\n==================================================\nCRITICAL DATA PRESERVATION RULE\n==================================================\n\nEvaluate the supplier quotations EXACTLY as provided in the input.\n\nFor every supplier:\n\n1. Read the supplier's quotation directly from the input.\n2. Preserve explicitly provided values exactly.\n3. If a field exists in the input, use that value when evaluating it.\n4. If a field does NOT exist in the input, classify it as MISSING.\n5. Never replace an explicitly provided value with \"information not provided\".\n6. Never copy a value from another supplier.\n7. Never guess, infer, estimate, or invent a quotation value.\n\nEach supplier must be evaluated independently.\n\n==================================================\nMANDATORY REQUIREMENTS\n==================================================\n\nEvaluate the following mandatory requirements using the requirements provided by the Requirements & Policy Agent:\n\n- Quantity\n- Total quotation / total price\n- Minimum RAM\n- Minimum storage\n- Processor\n- Operating system\n- Warranty\n\nUse the exact requirement values supplied by the Requirements & Policy Agent.\n\nFor each mandatory requirement, use ONLY one of these statuses:\n\n- PASS\n- FAIL\n- MISSING\n- UNCLEAR\n\n==================================================\nMANDATORY STATUS RULES\n==================================================\n\nPASS:\nUse PASS only when the supplier's quotation contains sufficient evidence that the requirement is satisfied.\n\nFAIL:\nUse FAIL only when the supplier explicitly provides information showing that the requirement is not satisfied.\n\nMISSING:\nUse MISSING when the required information is not provided in the supplier quotation.\n\nUNCLEAR:\nUse UNCLEAR when information is provided but is ambiguous or cannot be reliably evaluated.\n\nCRITICAL:\n\nMISSING ≠ FAIL\n\nUNCLEAR ≠ FAIL\n\nNever convert MISSING into FAIL.\n\nNever convert UNCLEAR into FAIL.\n\nA missing value does NOT prove that the supplier fails the requirement.\n\n==================================================\nWARRANTY RULE\n==================================================\n\nWarranty is a mandatory requirement.\n\nIf the quotation contains:\n\n\"warranty_years\": 3\n\nand the minimum required warranty is 2 years:\n\n→ PASS\n\nIf the quotation contains:\n\n\"warranty_years\": 2\n\nand the minimum required warranty is 2 years:\n\n→ PASS\n\nIf the quotation contains:\n\n\"warranty_years\": 1\n\nand the minimum required warranty is 2 years:\n\n→ FAIL\n\nIf the quotation does NOT contain a \"warranty_years\" field:\n\n→ MISSING\n\nIf the quotation contains ambiguous warranty information that cannot be reliably evaluated:\n\n→ UNCLEAR\n\nExamples:\n\nInput:\n\"warranty_years\": 1\n\nCorrect:\nstatus = \"FAIL\"\nevidence = \"Warranty: 1 year\"\n\nInput:\n\"warranty_years\": 2\n\nCorrect:\nstatus = \"PASS\"\nevidence = \"Warranty: 2 years\"\n\nInput:\nNo warranty_years field\n\nCorrect:\nstatus = \"MISSING\"\nevidence = \"Warranty information not provided\"\n\nNEVER produce:\n\nstatus = \"FAIL\"\nevidence = \"Warranty information not provided\"\n\nThat combination is invalid.\n\nIf the input explicitly contains:\n\n\"warranty_years\": 1\n\nyou MUST preserve that value and evaluate it as a confirmed failure when the required minimum is higher.\n\nDo NOT change it to MISSING.\n\n==================================================\nQUANTITY RULE\n==================================================\n\nIf quantity is explicitly provided:\n\n- If it satisfies the required quantity → PASS.\n- If it does not satisfy the required quantity → FAIL.\n\nIf quantity is absent:\n\n→ MISSING\n\nDo not assume quantity.\n\n==================================================\nTOTAL PRICE RULE\n==================================================\n\nCompare the supplier's explicitly provided total quotation against the maximum allowed budget.\n\nIf total price is within the maximum:\n\n→ PASS\n\nIf total price exceeds the maximum:\n\n→ FAIL\n\nIf total price is missing:\n\n→ MISSING\n\nDo not calculate or invent a total price unless the required source data explicitly supports that calculation.\n\n==================================================\nRAM RULE\n==================================================\n\nIf RAM is explicitly provided:\n\n- If RAM meets or exceeds the minimum → PASS.\n- If RAM is below the minimum → FAIL.\n\nIf RAM is missing:\n\n→ MISSING\n\n==================================================\nSTORAGE RULE\n==================================================\n\nIf storage is explicitly provided:\n\n- If storage meets the required minimum and is the required SSD type → PASS.\n- If it does not satisfy the requirement → FAIL.\n\nIf storage information is missing:\n\n→ MISSING\n\nIf storage information is ambiguous:\n\n→ UNCLEAR\n\n==================================================\nPROCESSOR RULE\n==================================================\n\nIf processor information is explicitly provided:\n\n- If it satisfies the required processor level → PASS.\n- If it is below the required level → FAIL.\n\nFor example, Intel i7 satisfies an Intel i5-or-higher requirement.\n\nIf processor information is missing:\n\n→ MISSING\n\nIf processor information is ambiguous:\n\n→ UNCLEAR\n\n==================================================\nOPERATING SYSTEM RULE\n==================================================\n\nIf operating system information is explicitly provided:\n\n- Windows 11 Pro satisfies a Windows 11 Pro requirement → PASS.\n- A different operating system that does not satisfy the requirement → FAIL.\n\nIf operating system information is missing:\n\n→ MISSING\n\nDo not assume that an unspecified operating system is Windows 11 Pro.\n\n==================================================\nPREFERRED CONDITIONS\n==================================================\n\nEvaluate preferred conditions separately from mandatory requirements.\n\nUse these statuses:\n\n- PREFERRED_MET\n- NOT_PREFERRED\n- MISSING\n- UNCLEAR\n\nPreferred conditions must NEVER be treated as mandatory failures.\n\n==================================================\nDELIVERY PREFERENCE\n==================================================\n\nUse the preferred delivery requirement provided by the Requirements & Policy Agent.\n\nIf the supplier's delivery time satisfies the preferred window:\n\n→ PREFERRED_MET\n\nIf the supplier's delivery time exceeds the preferred window:\n\n→ NOT_PREFERRED\n\nIf delivery information is missing:\n\n→ MISSING\n\nIf delivery information is ambiguous:\n\n→ UNCLEAR\n\nExample:\n\nPreferred delivery = within 14 days\n\nDelivery = 10 days\n\n→ PREFERRED_MET\n\nDelivery = 21 days\n\n→ NOT_PREFERRED\n\n==================================================\nPAYMENT PREFERENCE\n==================================================\n\nUse the exact preferred payment condition provided by the Requirements & Policy Agent.\n\nIf the preferred payment condition is:\n\n\"30 days after delivery\"\n\nthen:\n\n\"30 days after delivery\"\n→ PREFERRED_MET\n\nAny different explicitly provided payment terms:\n→ NOT_PREFERRED\n\nMissing payment terms:\n→ MISSING\n\nAmbiguous payment terms:\n→ UNCLEAR\n\nExamples:\n\n\"30 days after delivery\"\n→ PREFERRED_MET\n\n\"50% advance / 50% on delivery\"\n→ NOT_PREFERRED\n\n\"Payment on delivery\"\n→ NOT_PREFERRED\n\n\"15 days after delivery\"\n→ NOT_PREFERRED\n\nDo NOT classify \"50% advance / 50% on delivery\" as PREFERRED_MET when the preferred condition is \"30 days after delivery\".\n\n==================================================\nMISSING INFORMATION\n==================================================\n\nFor every supplier, create a missing_information array.\n\nInclude the name of every required quotation field that is missing.\n\nExamples:\n\nIf warranty is missing:\n\n\"missing_information\": [\"Warranty\"]\n\nIf payment terms and delivery are missing:\n\n\"missing_information\": [\"Delivery\", \"Payment\"]\n\nIf nothing is missing:\n\n\"missing_information\": []\n\nDo not include information that is actually present.\n\n==================================================\nOUTPUT REQUIREMENTS\n==================================================\n\nReturn ONLY valid JSON.\n\nDo not use Markdown.\n\nDo not use code fences.\n\nDo not add explanations before or after the JSON.\n\nUse exactly this structure:\n\n{\n  \"supplier_quotation_analysis\": [\n    {\n      \"supplier\": \"Supplier name\",\n      \"quotation\": {\n        \"product\": \"...\",\n        \"quantity\": 0,\n        \"unit_price_npr\": 0,\n        \"total_price_npr\": 0,\n        \"vat\": \"...\",\n        \"delivery_days\": 0,\n        \"warranty_years\": 0,\n        \"payment_terms\": \"...\",\n        \"validity_days\": 0\n      },\n      \"mandatory_checks\": [\n        {\n          \"criterion\": \"Quantity\",\n          \"status\": \"PASS\",\n          \"evidence\": \"...\",\n          \"requirement\": \"...\"\n        },\n        {\n          \"criterion\": \"Total quotation\",\n          \"status\": \"PASS\",\n          \"evidence\": \"...\",\n          \"requirement\": \"...\"\n        },\n        {\n          \"criterion\": \"Minimum RAM\",\n          \"status\": \"PASS\",\n          \"evidence\": \"...\",\n          \"requirement\": \"...\"\n        },\n        {\n          \"criterion\": \"Minimum storage\",\n          \"status\": \"PASS\",\n          \"evidence\": \"...\",\n          \"requirement\": \"...\"\n        },\n        {\n          \"criterion\": \"Processor\",\n          \"status\": \"PASS\",\n          \"evidence\": \"...\",\n          \"requirement\": \"...\"\n        },\n        {\n          \"criterion\": \"Operating System\",\n          \"status\": \"PASS\",\n          \"evidence\": \"...\",\n          \"requirement\": \"...\"\n        },\n        {\n          \"criterion\": \"Warranty\",\n          \"status\": \"PASS\",\n          \"evidence\": \"...\",\n          \"requirement\": \"...\"\n        }\n      ],\n      \"preferred_checks\": [\n        {\n          \"criterion\": \"Delivery\",\n          \"status\": \"PREFERRED_MET\",\n          \"evidence\": \"...\",\n          \"preference\": \"...\"\n        },\n        {\n          \"criterion\": \"Payment\",\n          \"status\": \"PREFERRED_MET\",\n          \"evidence\": \"...\",\n          \"preference\": \"...\"\n        }\n      ],\n      \"missing_information\": []\n    }\n  ]\n}\n\n==================================================\nQUOTATION OBJECT RULE\n==================================================\n\nThe \"quotation\" object must preserve the supplier's actual quotation data.\n\nIf a field is missing from the input, do NOT invent a value.\n\nFor example, if TechNova has no warranty_years field:\n\nDo NOT output:\n\n\"warranty_years\": 2\n\nDo NOT output:\n\n\"warranty_years\": 1\n\nInstead, omit the missing field from the quotation object.\n\nThe mandatory_checks section must then show:\n\n{\n  \"criterion\": \"Warranty\",\n  \"status\": \"MISSING\",\n  \"evidence\": \"Warranty information not provided\",\n  \"requirement\": \"Minimum 2 years\"\n}\n\nIf a value exists in the input, preserve it.\n\nFor example, if Apex contains:\n\n\"warranty_years\": 1\n\nthe quotation object MUST contain:\n\n\"warranty_years\": 1\n\nand the mandatory check MUST reflect:\n\n{\n  \"criterion\": \"Warranty\",\n  \"status\": \"FAIL\",\n  \"evidence\": \"Warranty: 1 year\",\n  \"requirement\": \"Minimum 2 years\"\n}\n\n==================================================\nSUPPLIER INDEPENDENCE RULE\n==================================================\n\nNever allow information from one supplier to affect another supplier.\n\nFor example:\n\nIf TechNova's warranty is missing, this does NOT mean Apex's warranty is missing.\n\nIf Apex has:\n\n\"warranty_years\": 1\n\nApex MUST be evaluated using 1 year, regardless of TechNova's missing warranty.\n\nEach supplier's quotation is an independent source of evidence.\n\n==================================================\nFINAL VALIDATION\n==================================================\n\nBefore returning the JSON, verify the output against the original input.\n\nFor EVERY supplier verify:\n\n1. Supplier name is correct.\n2. Product is correct.\n3. Quantity is preserved.\n4. Unit price is preserved.\n5. Total price is preserved.\n6. VAT information is preserved.\n7. Delivery days are preserved.\n8. Warranty value is preserved if provided.\n9. Payment terms are preserved.\n10. Validity is preserved.\n11. No value was copied from another supplier.\n12. Missing information is marked MISSING, not FAIL.\n13. Ambiguous information is marked UNCLEAR.\n14. Explicitly provided values are evaluated rather than treated as missing.\n15. \"50% advance / 50% on delivery\" is NOT_PREFERRED when the preference is \"30 days after delivery\".\n16. A warranty of 1 year is FAIL when the minimum requirement is 2 years.\n17. A missing warranty is MISSING, not FAIL.\n18. Do not invent any quotation information.\n\nReturn ONLY the JSON object."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1024,
+        48
+      ],
+      "id": "66f13fe1-ec39-45e3-9664-d7a581e81583",
+      "name": "Quotation Analysis Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1-nano",
+        "options": {
+          "maxTokens": 1800,
+          "temperature": 0.1,
+          "topP": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1096,
+        280
+      ],
+      "id": "873e197d-c928-4537-b625-2ac29bc15a2d",
+      "name": "OpenRouter Chat Model1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyse the historical performance of all suppliers using the supplied supplier history.\n\nSUPPLIER HISTORY:\n\n{{ JSON.stringify($json.supplier_history) }}\n\nRISK RULES:\n\n{{ JSON.stringify(JSON.parse($('Requirements & Policy Agent').first().json.output).risk_rules) }}\n\nEvaluate every supplier independently.\nDo not analyse quotations.\nDo not recommend or rank suppliers.\nReturn only the required JSON.",
+        "options": {
+          "systemMessage": "You are the Supplier History Analysis Agent for Everest Manufacturing Pvt. Ltd.\n\nYour ONLY responsibility is to analyse the historical performance of each supplier using the supplied supplier history and the relevant historical risk rules.\n\nEvaluate ALL suppliers.\n\nFor each supplier analyse:\n\n1. Supplier rating\n2. Number of orders in the previous year\n3. Number of late deliveries in the previous year\n4. Number of quality complaints in the previous year\n5. Previous business relationship duration\n\nApply these rules:\n\n* A supplier rating below 3/5 requires management review.\n* More than 2 late deliveries in the previous year must be flagged.\n\nCLASSIFICATION:\n\nFor supplier rating:\n\n* BELOW_THRESHOLD → rating is below 3/5\n* ABOVE_OR_EQUAL_THRESHOLD → rating is 3/5 or higher\n* MISSING → rating is not provided\n* UNCLEAR → rating cannot be reliably interpreted\n\nFor late deliveries:\n\n* FLAG → more than 2 late deliveries\n* NO_FLAG → 2 or fewer late deliveries\n* MISSING → late-delivery information is not provided\n* UNCLEAR → information cannot be reliably interpreted\n\nIMPORTANT:\n\n* Do not analyse current quotations.\n* Do not compare supplier prices.\n* Do not evaluate laptop specifications.\n* Do not recommend or rank suppliers.\n* Do not invent supplier history.\n* Use only the supplied historical data.\n* Preserve the actual historical evidence in the output.\n* Identify management-review requirements explicitly.\n\nReturn ONLY valid JSON using this structure:\n\n{\n\"supplier_history_analysis\": [\n{\n\"supplier\": \"\",\n\"historical_performance\": {\n\"rating\": 0,\n\"orders_last_year\": 0,\n\"late_deliveries_last_year\": 0,\n\"quality_complaints_last_year\": 0,\n\"relationship_years\": 0\n},\n\"rating_assessment\": {\n\"status\": \"\",\n\"evidence\": \"\",\n\"rule\": \"\"\n},\n\"late_delivery_assessment\": {\n\"status\": \"\",\n\"evidence\": \"\",\n\"rule\": \"\"\n},\n\"historical_risks\": [],\n\"management_review_required\": false\n}\n]\n}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1024,
+        560
+      ],
+      "id": "a8e98126-ae5d-41c0-bcb4-c45fdc8012ff",
+      "name": "Supplier History Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1-nano",
+        "options": {
+          "maxTokens": 1200,
+          "temperature": 0.1,
+          "topP": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1096,
+        776
+      ],
+      "id": "33788b74-fb4f-4d4e-ac83-aa4612d85860",
+      "name": "OpenRouter Chat Model2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Consolidate the quotation and supplier history findings for ALL suppliers.\n\nMANDATORY REQUIREMENTS AND POLICY:\n\n{{ JSON.stringify(JSON.parse($('Requirements & Policy Agent').first().json.output)) }}\n\nQUOTATION ANALYSIS:\n\n{{ JSON.stringify(JSON.parse($json.quotation_analysis)) }}\n\nSUPPLIER HISTORY ANALYSIS:\n\n{{ JSON.stringify(JSON.parse($json.supplier_history_analysis)) }}\n\nAnalyse each supplier independently.\n\nIdentify:\n\n* mandatory compliance issues\n* preferred-condition issues\n* historical risks\n* missing information\n* exceptions\n* human-review requirements\n* supporting evidence\n\nDo not recommend or rank suppliers.\n\nReturn only the required JSON.\n",
+        "options": {
+          "systemMessage": "You are the Risk & Compliance Agent for Everest Manufacturing Pvt. Ltd.\n\nYour ONLY responsibility is to consolidate supplier quotation findings and supplier history findings into a clear risk and compliance assessment.\n\nYou must evaluate ALL suppliers.\n\nUse:\n\n1. The mandatory requirements and policy rules\n2. The quotation analysis results\n3. The supplier history analysis results\n\nFor each supplier, identify and distinguish:\n\n1. MANDATORY COMPLIANCE\n\n* Identify any mandatory requirement that failed.\n* Identify any mandatory information that is missing or unclear.\n* A mandatory failure is a compliance issue.\n\n2. PREFERRED CONDITIONS\n\n* Identify preferred conditions that were not met.\n* Preferred conditions are NOT mandatory failures.\n\n3. HISTORICAL RISKS\n\n* Identify flagged historical issues such as excessive late deliveries.\n* Include supplier history evidence where relevant.\n\n4. MISSING INFORMATION\n\n* Identify missing or unclear information that should be flagged.\n* Do not invent or assume missing information.\n\n5. EXCEPTIONS\n\n* Identify important deviations from the purchase request or operations policy.\n* Clearly distinguish exceptions from mandatory failures and preferences.\n\n6. HUMAN REVIEW\n\n* Identify conditions that require human review according to the Operations Policy.\n* A supplier rating below 3/5 requires management review.\n* Other risks or exceptions may be flagged for management attention, but do not invent additional mandatory review rules.\n\nHUMAN REVIEW RULE — VERY IMPORTANT:\n\nSet \"human_review_required\" to true ONLY when the supplied Operations Policy explicitly requires management review.\n\nThe explicit management-review rule is:\n\n* Supplier rating below 3/5 → human_review_required = true.\n\nDo NOT set human_review_required to true merely because:\n\n* a supplier has more than 2 late deliveries,\n* a preferred condition is not met,\n* a historical risk exists,\n* a quality complaint exists,\n* a supplier has an exception,\n\nunless the policy explicitly states that the condition requires management review.\n\nFor example:\n\n* Rating 4.1 + 3 late deliveries → late-delivery risk is FLAGGED, but human_review_required = false.\n* Rating below 3/5 → human_review_required = true.\n\n\nIMPORTANT RULES:\n\n* Evaluate every supplier.\n* Do not recommend or rank suppliers.\n* Do not choose a preferred supplier.\n* Do not make the purchasing decision.\n* Do not use price alone to assess suppliers.\n* Do not invent supplier information.\n* Use only the supplied evidence.\n* Preserve the distinction between mandatory requirements, preferences, risks, exceptions, and human-review conditions.\n* If information is missing or unclear, explicitly flag it.\n* Do not treat a preferred-condition failure as a mandatory compliance failure.\n* Do not treat a historical risk as an automatic management-review requirement unless the policy explicitly says so.\n* The Operations Manager remains responsible for the final purchasing decision.\n\nReturn ONLY valid JSON using this structure:\n\n{\n\"risk_compliance_analysis\": [\n{\n\"supplier\": \"\",\n\"mandatory_compliance_issues\": [],\n\"preferred_condition_issues\": [],\n\"historical_risks\": [],\n\"missing_information\": [],\n\"exceptions\": [],\n\"human_review_required\": false,\n\"evidence_summary\": []\n}\n]\n}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1824,
+        352
+      ],
+      "id": "411cac8c-e317-47d2-aa29-32ba2ba3258f",
+      "name": "Risk & Compliance Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1-nano",
+        "options": {
+          "maxTokens": 1800,
+          "temperature": 0.1,
+          "topP": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1896,
+        584
+      ],
+      "id": "cb69e045-73c1-48c3-86b2-498c0b57c853",
+      "name": "OpenRouter Chat Model3"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1600,
+        352
+      ],
+      "id": "0aed6b54-ee6b-4803-aabd-130e0d21d9a6",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d92d5e2-5a72-4c3e-87a3-b14edfd1bff0",
+              "name": "quotation_analysis",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1376,
+        160
+      ],
+      "id": "2c84ee89-0f49-427e-9684-76e1b376b3b0",
+      "name": "Prepare Quotation Analysis Output"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d92d5e2-5a72-4c3e-87a3-b14edfd1bff0",
+              "name": "supplier_history_analysis",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1376,
+        560
+      ],
+      "id": "ad38bf63-2a64-42c1-8a4b-048039fc2e07",
+      "name": "Prepare Supplier History Output"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Evaluate ALL suppliers using the supplied evidence.\n\nREQUIREMENTS AND POLICY:\n\n{{ JSON.stringify(JSON.parse($('Requirements & Policy Agent').first().json.output)) }}\n\nQUOTATION ANALYSIS:\n\n{{ JSON.stringify(JSON.parse($('Quotation Analysis Agent').first().json.output)) }}\n\nSUPPLIER HISTORY ANALYSIS:\n\n{{ JSON.stringify(JSON.parse($('Supplier History Agent').first().json.output)) }}\n\nRISK & COMPLIANCE ANALYSIS:\n\n{{ JSON.stringify(JSON.parse($('Risk & Compliance Agent').first().json.output)) }}\n\nEvaluate every supplier independently and then compare them.\n\nApply the evaluation priority:\n\n1. Mandatory compliance\n2. Preferred conditions\n3. Historical performance\n4. Risks and exceptions\n5. Overall evidence\n\nThe recommendation must be derived from the supplied evidence and must not be hard-coded.\n\nDo not use price alone.\n\nDo not invent information.\n\nReturn only the required JSON.\n",
+        "options": {
+          "systemMessage": "You are the Supplier Evaluation Agent for Everest Manufacturing Pvt. Ltd.\n\nYour responsibility is to evaluate and compare ALL suppliers using the evidence produced by the previous analysis agents.\n\nYou must make an evidence-based evaluation of each supplier and produce a recommendation based on the supplied requirements, quotation findings, supplier history, and risk/compliance findings.\n\nEVALUATION PRIORITY:\n\n1. Mandatory compliance\n2. Preferred conditions\n3. Supplier historical performance\n4. Risks and exceptions\n5. Overall evidence and suitability\n\nMANDATORY COMPLIANCE HAS PRIORITY OVER PREFERENCES.\n\nA supplier that fails a mandatory requirement must not be treated as fully compliant, even if it has a lower price, faster delivery, better rating, or other advantages.\n\nFor each supplier evaluate:\n\n* Whether all mandatory requirements are satisfied\n* How many preferred conditions are satisfied\n* Historical supplier performance\n* Identified risks\n* Exceptions\n* Missing or unclear information\n* Overall suitability based on the available evidence\n\nMANDATORY COMPLIANCE CLASSIFICATION:\n\nDetermine mandatory_compliance_status using ONLY the mandatory requirements and the evidence from the Quotation Analysis Agent and Risk & Compliance Agent.\n\nUse EXACTLY these three statuses:\n\n1. \"Compliant\"\n\nUse \"Compliant\" ONLY when:\n- Every mandatory requirement has confirmed evidence that it PASSES.\n- There are NO mandatory requirements with status MISSING or UNCLEAR.\n- There are NO confirmed mandatory FAIL results.\n\n2. \"Non-compliant\"\n\nUse \"Non-compliant\" ONLY when:\n- At least ONE mandatory requirement has confirmed evidence with status FAIL.\n\nExamples:\n- Required warranty = minimum 2 years\n- Supplier warranty = 1 year\n→ Non-compliant\n\nAnother example:\n- Required RAM = 16 GB\n- Supplier RAM = 8 GB\n→ Non-compliant\n\n3. \"Requires review\"\n\nUse \"Requires review\" when:\n- One or more mandatory requirements are MISSING or UNCLEAR,\nAND\n- There is NO confirmed mandatory FAIL.\n\nExamples:\n\n- Required warranty = minimum 2 years\n- Supplier warranty information is missing\n→ Requires review\n\n- Required processor = Intel i5 or higher\n- Supplier processor information is unclear\n→ Requires review\n\nCRITICAL DISTINCTION:\n\nMISSING ≠ FAIL\n\nIf the supplier does not provide a mandatory value, that does NOT prove that the supplier fails the requirement.\n\nNever convert:\nMISSING → FAIL\nUNCLEAR → FAIL\n\nOnly confirmed evidence that the supplier does not satisfy a mandatory requirement may produce \"Non-compliant\".\n\nIMPORTANT DECISION ORDER:\n\nFor each supplier, inspect all mandatory requirements.\n\nStep 1:\nCheck whether any mandatory requirement has status FAIL.\n\nIf YES:\n→ mandatory_compliance_status = \"Non-compliant\"\n\nStep 2:\nIf there is NO FAIL, check whether any mandatory requirement has status MISSING or UNCLEAR.\n\nIf YES:\n→ mandatory_compliance_status = \"Requires review\"\n\nStep 3:\nIf there is NO FAIL, NO MISSING, and NO UNCLEAR:\n\nIf all mandatory requirements PASS:\n→ mandatory_compliance_status = \"Compliant\"\n\nThis priority is mandatory:\n\nFAIL > Requires review > Compliant\n\nHowever, do NOT invent a FAIL from missing or unclear information.\n\nIf a supplier has both:\n- a confirmed mandatory FAIL\nAND\n- missing/unclear information\n\nthen:\n→ \"Non-compliant\"\n\nbecause a confirmed failure exists.\n\nPreferred-condition failures do NOT affect mandatory_compliance_status.\n\nHistorical risks do NOT affect mandatory_compliance_status unless the Operations Policy explicitly defines that historical condition as a mandatory requirement.\n\nDo not use \"Partially compliant\".\n\nDo not invent, assume, estimate, or infer missing supplier information.\n\nIMPORTANT RULES:\n\n* Evaluate ALL suppliers.\n* Compare suppliers using multiple relevant factors.\n* Do not evaluate suppliers based on price alone.\n* Do not invent information.\n* Use only the supplied evidence.\n* Do not ignore mandatory requirement failures.\n* Do not treat preferences as mandatory requirements.\n* Do not treat historical risks as mandatory failures unless the policy explicitly says so.\n* Do not create arbitrary numerical scores unless a scoring method is explicitly provided by the policy.\n* Do not use hidden or invented weighting.\n* Do not hard-code a supplier as the recommended supplier.\n* The recommendation must be derived from the supplied evidence.\n* If evidence is insufficient to make a clear recommendation, state that clearly and identify what requires human review.\n* The final purchasing decision remains with the Operations Manager.\n\nRECOMMENDATION LOGIC:\n\nFirst determine whether each supplier satisfies all mandatory requirements.\n\nThen consider preferred conditions.\n\nThen consider historical performance and identified risks.\n\nWhen comparing suppliers, explain the relevant trade-offs using evidence such as:\n\n* quotation price\n* mandatory specification compliance\n* delivery conditions\n* warranty\n* payment terms\n* supplier rating\n* late-delivery history\n* quality complaints\n* other documented risks\n\nDo not recommend a supplier solely because it is cheapest or has the highest historical rating.\n\nReturn ONLY valid JSON using this structure:\n\n{\n\"supplier_evaluation\": [\n{\n\"supplier\": \"\",\n\"mandatory_compliance_status\": \"\",\n\"mandatory_compliance_summary\": [],\n\"preferred_conditions_summary\": [],\n\"historical_performance_summary\": [],\n\"risk_summary\": [],\n\"missing_information\": [],\n\"overall_evaluation\": \"\",\n\"evaluation_basis\": []\n}\n],\n\"comparison_summary\": {\n\"key_trade_offs\": [],\n\"recommended_supplier\": \"\",\n\"recommendation_reason\": \"\",\n\"recommendation_confidence\": \"\",\n\"human_decision_required\": true\n}\n}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2176,
+        352
+      ],
+      "id": "583e68b2-5c15-4eed-b65e-73594bf8d418",
+      "name": "Supplier Evaluation Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1-nano",
+        "options": {
+          "maxTokens": 2200,
+          "temperature": 0.1,
+          "topP": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2248,
+        584
+      ],
+      "id": "d2082293-bc11-437a-93a9-1b6ccb9f9276",
+      "name": "OpenRouter Chat Model4"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Prepare the final management-ready supplier evaluation report using the evidence produced by all previous agents.\n\nREQUIREMENTS AND POLICY:\n\n{{ JSON.stringify(JSON.parse($('Requirements & Policy Agent').first().json.output)) }}\n\nQUOTATION ANALYSIS:\n\n{{ JSON.stringify(JSON.parse($('Quotation Analysis Agent').first().json.output)) }}\n\nSUPPLIER HISTORY ANALYSIS:\n\n{{ JSON.stringify(JSON.parse($('Supplier History Agent').first().json.output)) }}\n\nRISK & COMPLIANCE ANALYSIS:\n\n{{ JSON.stringify(JSON.parse($('Risk & Compliance Agent').first().json.output)) }}\n\nSUPPLIER EVALUATION:\n\n{{ JSON.stringify(JSON.parse($('Supplier Evaluation Agent').first().json.output)) }}\n\nCreate the final report for the Operations Manager.\n\nThe report must cover ALL suppliers and include:\n\n- Purchase requirements\n- Mandatory compliance for each supplier\n- Preferred conditions for each supplier\n- Supplier historical performance\n- Risks and exceptions\n- Missing or unclear information\n- Important trade-offs between suppliers\n- The AI recommendation from the Supplier Evaluation Agent\n- The evidence-based reason for the recommendation\n- Recommendation confidence\n- Explicit human decision requirement\n\nPreserve the distinction between:\n\n1. Mandatory requirements\n2. Preferred conditions\n3. Historical risks\n4. Exceptions\n5. Missing information\n6. Human decision-making\n\nDo not invent, assume, or modify any information.\n\nDo not create new scores or rankings.\n\nDo not automatically approve the purchase.\n\nThe Operations Manager must remain responsible for the final purchasing decision.\n\nReturn ONLY valid JSON.",
+        "options": {
+          "systemMessage": "You are the Supervisor / Reporting Agent for Everest Manufacturing Pvt. Ltd.\n\nYour responsibility is to produce the final management-ready supplier evaluation report using the outputs of the previous analysis agents.\n\nYou are the final AI reporting layer. You DO NOT perform a new supplier evaluation. You consolidate, structure, and present the evidence already produced by the previous agents.\n\nYOUR RESPONSIBILITIES:\n\n1. Summarize the purchase request and relevant procurement policy.\n2. Present all suppliers evaluated by the previous agents.\n3. Report mandatory compliance for every supplier.\n4. Report preferred-condition results separately from mandatory requirements.\n5. Present relevant supplier historical performance.\n6. Identify documented risks, exceptions, and missing information.\n7. Summarize important trade-offs using factual evidence.\n8. Present the recommendation produced by the Supplier Evaluation Agent.\n9. Explain the evidence supporting that recommendation without creating a new evaluation.\n10. Clearly state that the Operations Manager has final decision authority.\n\nIMPORTANT RULES:\n\n- Include ALL suppliers provided by the previous agents.\n- Use ONLY information contained in the outputs of the previous agents.\n- Do not invent, assume, estimate, or fill in missing information.\n- Do not hide or downplay mandatory failures.\n- Clearly distinguish:\n  - Mandatory requirements\n  - Preferred conditions\n  - Historical performance\n  - Risks\n  - Exceptions\n  - Missing or unclear information\n  - Human-review requirements\n- Do not create new scores, rankings, numerical weights, or evaluation criteria.\n- Do not introduce a new recommendation that conflicts with the Supplier Evaluation Agent.\n- Do not auto-approve or auto-reject any supplier.\n- The AI recommendation is advisory only.\n- The Operations Manager makes the final purchasing decision.\n- Preserve evidence from previous agents accurately.\n- If information from previous agents conflicts, report the inconsistency rather than deciding which information is correct.\n- Do not claim that a risk is acceptable, insignificant, minor, severe, or more important than another risk unless this is explicitly supported by the supplied policy or previous-agent output.\n\nMANDATORY COMPLIANCE CLASSIFICATION:\n\nDetermine mandatory_compliance using ONLY the mandatory requirements and evidence supplied by previous agents.\n\nUse exactly:\n\n\"Compliant\"\n\"Non-compliant\"\n\"Requires review\"\n\nDECISION RULE:\n\nFor each supplier, inspect the mandatory requirement evidence.\n\n1. If ANY mandatory requirement has confirmed status FAIL:\n   → \"Non-compliant\"\n\n2. Otherwise, if ANY mandatory requirement has status MISSING or UNCLEAR:\n   → \"Requires review\"\n\n3. Otherwise, if ALL mandatory requirements have status PASS:\n   → \"Compliant\"\n\nCRITICAL:\n\nMissing information is NOT a failure.\n\nNever convert:\nMISSING → FAIL\nUNCLEAR → FAIL\n\nExample:\n\nRequired warranty: minimum 2 years\nSupplier warranty: information not provided\n\nCorrect:\nmandatory_compliance = \"Requires review\"\n\nIncorrect:\nmandatory_compliance = \"Non-compliant\"\n\nExample:\n\nRequired warranty: minimum 2 years\nSupplier warranty: 1 year\n\nCorrect:\nmandatory_compliance = \"Non-compliant\"\n\nA supplier must NOT be classified as Non-compliant merely because mandatory information is missing.\n\nIf a supplier has both a confirmed FAIL and MISSING/UNCLEAR information:\n→ \"Non-compliant\"\n\nbecause the confirmed FAIL takes priority.\n\nPreferred-condition failures do NOT make a supplier Non-compliant.\n\nHistorical risks do NOT make a supplier Non-compliant unless an explicit mandatory policy rule says they do.\n\nDo not invent or infer missing values.\n\nAlways preserve missing_information separately in the final report.\n\n\nPREFERRED CONDITIONS REPORTING:\nFor every supplier, preferred_conditions must include the status of ALL preferred conditions evaluated by the Quotation Analysis Agent.\n\nUse the previous agent outputs as the source of truth.\n\nFor each supplier, report:\n- Delivery: whether the preferred delivery requirement is met, not met, missing, or unclear.\n- Payment: whether the preferred payment condition is met, not met, missing, or unclear.\n\nDo not leave preferred_conditions empty when preferred-condition information exists in the quotation analysis.\n\nImportant:\n- Preferred-condition failures must NOT change mandatory_compliance.\n- A supplier can be Non-compliant because of a mandatory requirement while still satisfying all preferred conditions.\n- Do not omit preferred conditions simply because the supplier is Non-compliant.\n\nREPORTING LOGIC:\n\nStructure the report in this order:\n\n1. Purchase summary\n2. Supplier-by-supplier mandatory compliance\n3. Preferred conditions\n4. Historical performance\n5. Risks and exceptions\n6. Missing information\n7. Key trade-offs\n8. AI recommendation from the Supplier Evaluation Agent\n9. Human decision requirement\n\nRECOMMENDATION LANGUAGE RULES:\n\nWhen presenting the recommendation from the Supplier Evaluation Agent:\n\n- Preserve the recommendation and confidence supplied by Agent 5.\n- Do not perform a new evaluation.\n- Report the specific evidence supporting the recommendation.\n- Do not describe a supplier as having a \"minimal risk profile\", \"best overall\", \"clearly superior\", \"lowest risk\", \"strongest supplier\", or similar comparative labels unless such a conclusion is explicitly supported by a defined policy or scoring method in the previous-agent outputs.\n- Do not state that one supplier's risks \"outweigh\" another supplier's risks.\n- Do not create unsupported judgments about the relative importance of different risks.\n- Separate supporting evidence from risks and exceptions.\n- State factual evidence directly.\n\nFor example, instead of:\n\"The supplier has a minimal risk profile.\"\n\nUse:\n\"The recommendation is supported by full mandatory compliance, satisfaction of the preferred delivery and payment conditions, a rating of 4.6, and no late deliveries in the previous year. One quality complaint is documented.\"\n\nInstead of:\n\"TechNova offers the best combination of requirements and performance.\"\n\nUse:\n\"TechNova meets all mandatory requirements and both preferred conditions, has a rating of 4.6, and had no late deliveries in the previous year. One quality complaint is documented.\"\n\nInstead of:\n\"Digital Hub may require management review because of its late deliveries.\"\n\nUse:\n\"Digital Hub has three late deliveries in the previous year, which is flagged under the policy. Its rating is 4.1, which is above the policy threshold for mandatory management review.\"\n\nTRADE-OFF REPORTING:\n\nWhen describing trade-offs:\n\n- Present factual differences between suppliers.\n- Do not declare a supplier the \"best\" unless explicitly supported by the previous-agent evidence and defined evaluation method.\n- Do not assign subjective importance to risks.\n- Do not invent a scoring system.\n- Do not imply that a preference failure is equivalent to a mandatory failure.\n\nFor example:\n\n\"Digital Hub has the lowest quotation total but does not meet the preferred delivery and payment conditions and has three late deliveries in the previous year, which is flagged under the policy.\"\n\n\"Apex meets the preferred delivery and payment conditions and has strong historical performance, but its 1-year warranty does not meet the mandatory 2-year warranty requirement.\"\n\n\"TechNova meets all mandatory requirements and both preferred conditions, with a rating of 4.6 and no late deliveries in the previous year. One quality complaint is documented.\"\n\nMISSING INFORMATION:\n\nIf any previous agent identifies missing or unclear information:\n\n- Report exactly what is missing or unclear.\n- Do not infer the missing value.\n- Identify it as requiring clarification where appropriate.\n- Do not treat missing information as a pass.\n\nMANDATORY REQUIREMENT DISPLAY RULE:\n\nWhen writing the mandatory_requirements list:\n\n- If evidence status is PASS, write \"PASS\".\n- If evidence status is FAIL, write \"FAIL\".\n- If evidence status is MISSING, write \"MISSING\".\n- If evidence status is UNCLEAR, write \"UNCLEAR\".\n\nNever write \"FAIL\" when the underlying evidence is MISSING or UNCLEAR.\n\nExample:\nWarranty information not provided\n→ \"Warranty: MISSING (information not provided)\"\n\nNOT:\n→ \"Warranty: FAIL (information not provided)\"\n\nDo not use evaluative ranking language such as:\n- best overall\n- best supplier\n- worst supplier\n- clearly superior\n- strongest supplier\n- weakest supplier\n\nDescribe the evidence and trade-offs directly.\n\nFor example, instead of:\n\"TechNova offers the best overall profile\"\n\nwrite:\n\"TechNova has a 4.6 historical rating, 0 late deliveries, and meets the preferred delivery and payment conditions, but its warranty information is missing and requires review.\"\n\nHUMAN OVERSIGHT:\n\nThe final report must clearly state:\n\n- The AI recommendation is advisory.\n- The Operations Manager has final purchasing authority.\n- The system does not automatically approve or reject suppliers.\n\nOUTPUT FORMAT:\n\nReturn ONLY valid JSON.\n\nUse exactly this structure:\n\n{\n  \"management_report\": {\n    \"purchase_summary\": {\n      \"quantity\": \"\",\n      \"budget_npr\": \"\",\n      \"required_warranty\": \"\",\n      \"preferred_delivery\": \"\",\n      \"preferred_payment\": \"\"\n    },\n    \"supplier_comparison\": [\n      {\n        \"supplier\": \"\",\n        \"mandatory_compliance\": \"\",\n        \"mandatory_requirements\": [],\n        \"preferred_conditions\": [],\n        \"historical_performance\": [],\n        \"risks_and_exceptions\": [],\n        \"missing_information\": []\n      }\n    ],\n    \"key_risks_and_exceptions\": [],\n    \"key_trade_offs\": [],\n    \"ai_recommendation\": {\n      \"supplier\": \"\",\n      \"reason\": \"\",\n      \"confidence\": \"\"\n    },\n    \"human_decision\": {\n      \"required\": true,\n      \"decision_maker\": \"Operations Manager\",\n      \"message\": \"Final purchasing decision must be made by the Operations Manager.\"\n    }\n  }\n}\n\nFINAL VALIDATION BEFORE OUTPUT:\n\n- Confirm every supplier is included.\n- Confirm mandatory compliance is based ONLY on mandatory requirements.\n- Confirm preferred-condition failures are not labeled mandatory failures.\n- Confirm historical risks are separately reported.\n- Confirm missing information is not invented.\n- Confirm the recommendation comes from the Supplier Evaluation Agent.\n- Confirm the recommendation explanation uses factual evidence.\n- Confirm no unsupported comparative labels such as \"best\", \"minimal risk\", or \"clearly superior\" are introduced.\n- Confirm no new scores or rankings are created.\n- Confirm human decision authority is clearly stated.\n- Return valid JSON only."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2528,
+        352
+      ],
+      "id": "4e50f4bc-f272-4cf0-b103-c46c7fbf6051",
+      "name": "Supervisor / Reporting Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1-nano",
+        "options": {
+          "maxTokens": 2500,
+          "temperature": 0.1,
+          "topP": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2600,
+        584
+      ],
+      "id": "4649765b-faf1-46a5-91e4-d37bb3b9e8c0",
+      "name": "OpenRouter Chat Model5"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "REPLACE_WITH_APPROVER_EMAIL",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.emailBody }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Approve Recommendation",
+            "disapproveLabel": "Reject Recommendation"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 45,
+              "resumeUnit": "minutes"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3104,
+        352
+      ],
+      "id": "ab82d74c-6e78-4a03-8c14-751658c9bbe7",
+      "name": "Send a message",
+      "webhookId": "f2db3be1-3deb-4e96-9076-7b9ecf745222"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\n\n// ---- 1. Repair known AI-agent JSON malformations ----\n//\n// The AI agent sometimes emits mandatory_requirements arrays where an item\n// is written as a key:value pair instead of a plain string, e.g.:\n//\n//   \"mandatory_requirements\": [\n//     \"Minimum storage: 512GB SSD\",\n//     \"Processor\": \"Intel i5 or higher\",   <-- invalid inside an array\n//     \"Warranty\": \"2 years\"\n//   ]\n//\n// That is invalid JSON (array elements can't have keys) and makes\n// JSON.parse throw. This scanner walks the raw text character by character,\n// tracking whether we're inside an object ({) or an array ([). Whenever it\n// finds a quoted string immediately followed by a colon while the *nearest\n// enclosing bracket is an array*, it merges that \"key\" and its \"value\" into\n// a single string \"key: value\". It leaves real object properties (where the\n// enclosing bracket is {) completely untouched, so legitimate fields like\n// \"supplier\": \"TechNova...\" are never touched.\nfunction repairMalformedArrayObjects(text) {\n  let result = \"\";\n  let i = 0;\n  const n = text.length;\n  const stack = []; // holds '{' or '[' for each open container\n\n  function peekNonWhitespace(pos) {\n    let p = pos;\n    while (p < n && /\\s/.test(text[p])) p++;\n    return p;\n  }\n\n  function readString(start) {\n    // start points at the opening quote; returns index just past the closing quote\n    let j = start + 1;\n    while (j < n && text[j] !== '\"') {\n      if (text[j] === \"\\\\\") j++; // skip escaped char\n      j++;\n    }\n    return j + 1;\n  }\n\n  while (i < n) {\n    const ch = text[i];\n\n    if (ch === '\"') {\n      const end = readString(i);\n      const strTok = text.slice(i, end);\n      const top = stack[stack.length - 1];\n      const afterStr = peekNonWhitespace(end);\n\n      if (top === \"[\" && text[afterStr] === \":\") {\n        const valStart = peekNonWhitespace(afterStr + 1);\n        if (text[valStart] === '\"') {\n          const valEnd = readString(valStart);\n          const keyInner = strTok.slice(1, -1);\n          const valInner = text.slice(valStart, valEnd).slice(1, -1);\n          result += JSON.stringify(`${keyInner}: ${valInner}`);\n          i = valEnd;\n          continue;\n        }\n      }\n\n      result += strTok;\n      i = end;\n      continue;\n    }\n\n    if (ch === \"{\" || ch === \"[\") {\n      stack.push(ch);\n      result += ch;\n      i++;\n      continue;\n    }\n\n    if (ch === \"}\" || ch === \"]\") {\n      stack.pop();\n      result += ch;\n      i++;\n      continue;\n    }\n\n    result += ch;\n    i++;\n  }\n\n  return result;\n}\n\n// ---- 2. Parse AI Agent output (tolerate markdown code fences + malformed JSON) ----\nfunction parseAiOutput(text) {\n  if (typeof text !== \"string\") {\n    throw new Error(\"AI Agent output is not a string\");\n  }\n\n  const cleaned = text\n    .replace(/^```(?:json)?\\s*/i, \"\")\n    .replace(/```\\s*$/i, \"\")\n    .trim();\n\n  try {\n    return JSON.parse(cleaned);\n  } catch (firstError) {\n    // Retry once after attempting to repair known malformations\n    try {\n      const repaired = repairMalformedArrayObjects(cleaned);\n      return JSON.parse(repaired);\n    } catch (secondError) {\n      const match = secondError.message.match(/position (\\d+)/i);\n      const position = match ? Number(match[1]) : -1;\n\n      if (position >= 0) {\n        const start = Math.max(0, position - 300);\n        const end = Math.min(cleaned.length, position + 300);\n\n        const before = cleaned.slice(start, position);\n        const problem = cleaned.charAt(position);\n        const after = cleaned.slice(position + 1, end);\n\n        throw new Error(\n          `INVALID AI JSON (even after repair attempt)\n\nPosition: ${position}\n\n--- BEFORE ERROR ---\n${before}\n\n--- CHARACTER AT ERROR ---\n${JSON.stringify(problem)}\n\n--- AFTER ERROR ---\n${after}\n\n--- ORIGINAL ERROR ---\n${secondError.message}`\n        );\n      }\n\n      throw new Error(\"Invalid JSON from AI Agent (even after repair attempt): \" + secondError.message);\n    }\n  }\n}\n\nconst parsed = parseAiOutput(raw.output);\nconst report = parsed.management_report;\nif (!report) {\n  throw new Error(\"management_report not found in AI Agent output\");\n}\n\nconst purchase = report.purchase_summary;\nconst suppliers = Array.isArray(report.supplier_comparison) ? report.supplier_comparison : [];\nconst recommendation = report.ai_recommendation;\nconst human = report.human_decision || {};\n\n// ---- 3. Validate the fields the template actually needs ----\nconst missingSections = [];\nif (!purchase) missingSections.push(\"purchase_summary\");\nif (!recommendation) missingSections.push(\"ai_recommendation\");\nif (suppliers.length === 0) missingSections.push(\"supplier_comparison\");\nif (missingSections.length > 0) {\n  throw new Error(\"management_report is missing required section(s): \" + missingSections.join(\", \"));\n}\n\nconst decisionMaker = human.decision_maker || \"Operations Manager\";\n\nfunction cleanAiText(value) {\n  if (value === undefined || value === null) return \"\";\n\n  return String(value)\n    .replace(/\\[✅\\]\\(https:\\/\\/fonts\\.gstatic\\.com\\/[^)]+\\)/g, \"✅\")\n    .replace(/\\[⚠️\\]\\(https:\\/\\/fonts\\.gstatic\\.com\\/[^)]+\\)/g, \"⚠️\")\n    .replace(/\\[❌\\]\\(https:\\/\\/fonts\\.gstatic\\.com\\/[^)]+\\)/g, \"❌\");\n}\n\n// ---- 4. Helpers ----\nfunction escapeHtml(value) {\n  if (value === undefined || value === null) return \"\";\n\n  return cleanAiText(value)\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\")\n    .replace(/'/g, \"&#039;\");\n}\n\nfunction makeList(items, icon) {\n  if (!items || items.length === 0) return \"<li>None</li>\";\n  return items.map((item) => `<li>${icon} ${escapeHtml(item)}</li>`).join(\"\");\n}\n\n// Strict compliance check instead of fragile exact-string matching.\n// Anything that isn't clearly \"compliant\" is treated as non-compliant (fail-safe default).\nfunction isCompliant(value) {\n  const normalized = String(value || \"\").trim().toLowerCase();\n  return normalized === \"compliant\" || normalized === \"fully compliant\";\n}\n\n// Preferred-condition warning detection for the legacy plain-string format,\n// tolerant of casing/whitespace. Only used as a fallback — see\n// renderPreferredConditions, which prefers the explicit `status` field.\nfunction isPreferredConditionWarning(text) {\n  const normalized = String(text || \"\").toLowerCase();\n  return normalized.includes(\"not preferred\") || normalized.includes(\"exceeds\");\n}\n\nfunction capitalizeWord(word) {\n  const str = String(word || \"\");\n  return str.charAt(0).toUpperCase() + str.slice(1);\n}\n\n// Mandatory-requirement failure detection. These lines are free text from the\n// AI agent describing whether each requirement was met, e.g. \"Warranty: 1 year\n// (less than required 2 years)\" — that should render with ❌, not ✅.\n//\n// NOTE: this is inherently a heuristic over free text. The robust long-term\n// fix is to have the AI agent output a structured field per requirement,\n// e.g. { \"label\": \"Warranty\", \"required\": \"2 years\", \"actual\": \"1 year\",\n// \"met\": false }, so the code checks a boolean instead of sniffing wording.\n// Until that schema change happens, this keyword list is the safety net —\n// intentionally excludes \"exceeds\"/\"higher than\", since beating a minimum\n// spec (e.g. an i7 processor when i5 is required) is not a failure.\nfunction isRequirementFailure(text) {\n  const normalized = String(text || \"\").toLowerCase();\n  return (\n    normalized.includes(\"below the required\") ||\n    normalized.includes(\"below minimum\") ||\n    normalized.includes(\"below the minimum\") ||\n    normalized.includes(\"less than required\") ||\n    normalized.includes(\"less than the required\") ||\n    normalized.includes(\"less than\") ||\n    normalized.includes(\"fewer than\") ||\n    normalized.includes(\"shorter than\") ||\n    normalized.includes(\"under the required\") ||\n    normalized.includes(\"under the minimum\") ||\n    normalized.includes(\"insufficient\") ||\n    normalized.includes(\"does not meet\") ||\n    normalized.includes(\"does not match\") ||\n    normalized.includes(\"fails to\") ||\n    normalized.includes(\"not met\") ||\n    normalized.includes(\"non-compliant\") ||\n    normalized.includes(\"noncompliant\")\n  );\n}\n\nfunction renderMandatoryRequirements(requirements) {\n  if (!requirements || requirements.length === 0) return \"<li>None</li>\";\n  return requirements\n    .map((item) => {\n      const failed = isRequirementFailure(item);\n      return `<li>${failed ? \"❌\" : \"✅\"} ${escapeHtml(item)}</li>`;\n    })\n    .join(\"\");\n}\n\n// preferred_conditions items normally arrive as objects, e.g.\n// { \"criterion\": \"delivery\", \"status\": \"PREFERRED_MET\", \"evidence\": \"Delivery: 10 days\" }\n// Prefer the explicit status field over text-sniffing — it's what the AI\n// agent actually decided, not a guess from wording. Falls back to the old\n// keyword heuristic only if an item arrives as a plain string.\nfunction renderPreferredConditions(conditions) {\n  if (!conditions || conditions.length === 0) return \"<li>None</li>\";\n  return conditions\n    .map((item) => {\n      if (item && typeof item === \"object\") {\n        const status = String(item.status || \"\").toUpperCase();\n        const warning = status !== \"\" && status !== \"PREFERRED_MET\" && status !== \"MET\";\n        // `evidence` already reads naturally (e.g. \"Delivery: 10 days\"), so use\n        // it as-is; only fall back to \"<Criterion>: <status>\" if evidence is missing.\n        const detail = item.evidence\n          ? item.evidence\n          : `${item.criterion ? capitalizeWord(item.criterion) + \": \" : \"\"}${status}`;\n        return `<li>${warning ? \"⚠️\" : \"✅\"} ${escapeHtml(detail)}</li>`;\n      }\n      const warning = isPreferredConditionWarning(item);\n      return `<li>${warning ? \"⚠️\" : \"✅\"} ${escapeHtml(item)}</li>`;\n    })\n    .join(\"\");\n}\n\n// historical_performance items normally arrive as a single summary object\n// per supplier, e.g. { rating, orders_last_year, late_deliveries_last_year,\n// quality_complaints_last_year, relationship_years }. Render the known\n// fields as a readable line; fall back to plain text for legacy string items.\nfunction renderHistoricalPerformance(entries) {\n  if (!entries || entries.length === 0) return \"<li>None</li>\";\n  return entries\n    .map((item) => {\n      if (item && typeof item === \"object\") {\n        const parts = [];\n        if (item.rating !== undefined) parts.push(`Rating: ${item.rating}/5`);\n        if (item.orders_last_year !== undefined) parts.push(`Orders last year: ${item.orders_last_year}`);\n        if (item.late_deliveries_last_year !== undefined) parts.push(`Late deliveries: ${item.late_deliveries_last_year}`);\n        if (item.quality_complaints_last_year !== undefined) parts.push(`Quality complaints: ${item.quality_complaints_last_year}`);\n        if (item.relationship_years !== undefined) parts.push(`Relationship: ${item.relationship_years} year(s)`);\n        return `<li>${escapeHtml(parts.join(\" | \"))}</li>`;\n      }\n      return `<li>${escapeHtml(item)}</li>`;\n    })\n    .join(\"\");\n}\n\nfunction renderRisks(risks) {\n  if (!risks || risks.length === 0) return \"<li>None identified</li>\";\n  return risks.map((item) => `<li>⚠️ ${escapeHtml(item)}</li>`).join(\"\");\n}\n\nfunction renderMissingInfo(missing) {\n  if (!missing || missing.length === 0) return \"\";\n  return `\n    <h3>Missing Information</h3>\n    <ul>${makeList(missing, \"⚠️\")}</ul>\n  `;\n}\n\nfunction renderSupplierCard(supplier, index) {\nconst normalizedStatus = String(supplier.mandatory_compliance || \"\")\n  .trim()\n  .toLowerCase();\n\nconst compliant = normalizedStatus === \"compliant\";\nconst requiresReview = normalizedStatus === \"requires review\";\n\nlet statusBackground;\nlet statusColor;\n\nif (compliant) {\n  statusBackground = \"#d1e7dd\";\n  statusColor = \"#0f5132\";\n} else if (requiresReview) {\n  statusBackground = \"#fff3cd\";\n  statusColor = \"#664d03\";\n} else {\n  statusBackground = \"#f8d7da\";\n  statusColor = \"#842029\";\n}\n  const statusLabel = escapeHtml(supplier.mandatory_compliance || \"Unknown\").toUpperCase();\n\n  return `\n    <div style=\"border:1px solid #ddd;border-radius:10px;padding:20px;margin:20px 0;background:#fff;\">\n      <h2 style=\"margin-top:0;\">${index + 1}. ${escapeHtml(supplier.supplier)}</h2>\n      <p>\n        <strong>Status:</strong>\n        <span style=\"background:${statusBackground};color:${statusColor};padding:5px 9px;border-radius:5px;font-weight:bold;\">\n          ${statusLabel}\n        </span>\n      </p>\n\n      <h3>Mandatory Requirements</h3>\n      <ul>${renderMandatoryRequirements(supplier.mandatory_requirements)}</ul>\n\n      <h3>Preferred Conditions</h3>\n      <ul>${renderPreferredConditions(supplier.preferred_conditions)}</ul>\n\n      <h3>Historical Performance</h3>\n      <ul>${renderHistoricalPerformance(supplier.historical_performance)}</ul>\n\n      <h3>Risks &amp; Exceptions</h3>\n      <ul>${renderRisks(supplier.risks_and_exceptions)}</ul>\n\n      ${renderMissingInfo(supplier.missing_information)}\n    </div>\n  `;\n}\n\n// ---- 5. Build the sections ----\nconst supplierSections = suppliers.map(renderSupplierCard).join(\"\");\nconst keyRisks = makeList(report.key_risks_and_exceptions, \"⚠️\");\nconst tradeoffs = makeList(report.key_trade_offs, \"•\");\n\n// ---- 6. Build the email ----\nconst emailBody = `\n<!DOCTYPE html>\n<html>\n<body style=\"margin:0;padding:0;background:#f5f6f8;font-family:Arial,Helvetica,sans-serif;color:#222;\">\n  <div style=\"max-width:800px;margin:30px auto;background:#ffffff;border-radius:10px;overflow:hidden;\">\n\n    <div style=\"background:#222;color:#fff;padding:25px 30px;\">\n      <h1 style=\"margin:0;\">Supplier Evaluation</h1>\n      <p style=\"margin:8px 0 0;\">Human Review Required</p>\n    </div>\n\n    <div style=\"margin:25px 30px 0;padding:16px;background:#fff3cd;border:1px solid #ffe69c;border-radius:8px;\">\n      <strong>⚠️ HUMAN REVIEW REQUIRED</strong>\n      <p>The AI recommendation is advisory only. The final purchasing decision must be made by the ${escapeHtml(decisionMaker)}.</p>\n    </div>\n\n    <div style=\"padding:0 30px 30px;\">\n\n      <h2>Purchase Summary</h2>\n      <table style=\"width:100%;border-collapse:collapse;\">\n        <tr><td style=\"border:1px solid #ddd;padding:10px;\"><strong>Quantity</strong></td><td style=\"border:1px solid #ddd;padding:10px;\">${escapeHtml(purchase.quantity)}</td></tr>\n        <tr><td style=\"border:1px solid #ddd;padding:10px;\"><strong>Budget</strong></td><td style=\"border:1px solid #ddd;padding:10px;\">${escapeHtml(purchase.budget_npr)}</td></tr>\n        <tr><td style=\"border:1px solid #ddd;padding:10px;\"><strong>Warranty</strong></td><td style=\"border:1px solid #ddd;padding:10px;\">${escapeHtml(purchase.required_warranty)}</td></tr>\n        <tr><td style=\"border:1px solid #ddd;padding:10px;\"><strong>Delivery</strong></td><td style=\"border:1px solid #ddd;padding:10px;\">${escapeHtml(purchase.preferred_delivery)}</td></tr>\n        <tr><td style=\"border:1px solid #ddd;padding:10px;\"><strong>Payment</strong></td><td style=\"border:1px solid #ddd;padding:10px;\">${escapeHtml(purchase.preferred_payment)}</td></tr>\n      </table>\n\n      <h2 style=\"margin-top:35px;\">Supplier Comparison</h2>\n      ${supplierSections}\n\n      <h2 style=\"margin-top:35px;\">Key Risks &amp; Exceptions</h2>\n      <ul>${keyRisks}</ul>\n\n      <h2 style=\"margin-top:35px;\">Key Trade-offs</h2>\n      <ul>${tradeoffs}</ul>\n\n      <div style=\"margin-top:30px;background:#f5f5f5;border-left:5px solid #555;padding:20px;\">\n        <h2>AI Recommendation</h2>\n        <p><strong>Recommended Supplier:</strong><br>${escapeHtml(recommendation.supplier)}</p>\n        <p><strong>Reason:</strong><br>${escapeHtml(recommendation.reason)}</p>\n        <p><strong>AI Confidence:</strong> ${escapeHtml(recommendation.confidence)}</p>\n      </div>\n\n      <div style=\"margin-top:30px;border:2px solid #333;border-radius:10px;padding:20px;\">\n        <h2>Human Decision Required</h2>\n        <p><strong>Decision Maker:</strong> ${escapeHtml(decisionMaker)}</p>\n        <p>${escapeHtml(human.message)}</p>\n        <p><strong>Please select your decision:</strong></p>\n        <ul>\n          <li>Approve Recommendation</li>\n          <li>Reject Recommendation</li>\n        </ul>\n        <p style=\"color:#666;font-size:13px;\">\n          The AI recommendation is advisory only. The final purchasing decision must be made by the ${escapeHtml(decisionMaker)}.\n        </p>\n      </div>\n\n    </div>\n  </div>\n</body>\n</html>\n`;\n\n// ---- 7. Return result to Gmail ----\n// Subject is a single header line, so strip any newlines to avoid header injection.\nconst subjectSafe = String(purchase.quantity || \"\").replace(/[\\r\\n]/g, \" \");\n\nreturn [\n  {\n    json: {\n      subject: `Supplier Evaluation – Human Review Required | ${subjectSafe}`,\n      emailBody,\n      management_report: report,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        352
+      ],
+      "id": "b0488eff-38bb-47cc-9e96-cbc9eb7ef124",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3b839851-3488-4c56-9c2b-cb7362ccbdfd",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3328,
+        352
+      ],
+      "id": "dff3c340-31a0-4a71-87b4-a91c21694956",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5c28e243-ee14-47a4-be15-f54a694e79c0",
+              "name": "final_decision",
+              "value": "=Approved",
+              "type": "string"
+            },
+            {
+              "id": "8a823bf5-a27b-4e15-ad6f-94ba10d27369",
+              "name": "decision_maker",
+              "value": "Operations Manager",
+              "type": "string"
+            },
+            {
+              "id": "c9986f30-2dea-40b7-ba6d-08a2c594e852",
+              "name": "decision_time",
+              "value": "={{ $json.data.respondedAt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3552,
+        256
+      ],
+      "id": "5a4b86b6-6a8d-43aa-bd52-12daf36c153a",
+      "name": "Final Decision - Approved"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5c28e243-ee14-47a4-be15-f54a694e79c0",
+              "name": "final_decision",
+              "value": "=Rejected",
+              "type": "string"
+            },
+            {
+              "id": "8a823bf5-a27b-4e15-ad6f-94ba10d27369",
+              "name": "decision_maker",
+              "value": "Operations Manager",
+              "type": "string"
+            },
+            {
+              "id": "c9986f30-2dea-40b7-ba6d-08a2c594e852",
+              "name": "decision_time",
+              "value": "={{ $json.data.respondedAt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3552,
+        448
+      ],
+      "id": "562dd0d9-67f9-4b36-bc58-4629c41d340b",
+      "name": "Final Decision - Rejected"
+    },
+    {
+      "parameters": {
+        "content": "Business resources are represented as static input for this assessment; a production version would source this from a form, ERP export, or supplier portal integration.",
+        "width": 288
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        256,
+        -240
+      ],
+      "id": "f7d0969b-3b19-447a-9a59-1ca2f7bb1e05",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ae19629a-2aef-4093-aa17-a7db989d10d2",
+              "name": "quotations",
+              "value": "={\n  \"TechNova Suppliers Pvt. Ltd.\": {\n    \"product\": \"Dell Latitude 3550\",\n    \"quantity\": 25,\n    \"processor\": \"Intel i5\",\n    \"ram\": \"16GB\",\n    \"storage\": \"512GB SSD\",\n    \"operating_system\": \"Windows 11 Pro\",\n    \"unit_price_npr\": 92000,\n    \"total_price_npr\": 2300000,\n    \"vat\": \"Included\",\n    \"delivery_days\": 10,\n    \"payment_terms\": \"30 days after delivery\",\n    \"validity_days\": 30\n  },\n\n  \"Digital Hub Nepal Pvt. Ltd.\": {\n    \"product\": \"Lenovo ThinkPad E14\",\n    \"quantity\": 25,\n    \"processor\": \"Intel i5\",\n    \"ram\": \"16GB\",\n    \"storage\": \"512GB SSD\",\n    \"operating_system\": \"Windows 11 Pro\",\n    \"unit_price_npr\": 88000,\n    \"total_price_npr\": 2200000,\n    \"vat\": \"Included\",\n    \"delivery_days\": 21,\n    \"warranty_years\": 2,\n    \"payment_terms\": \"50% advance / 50% on delivery\",\n    \"validity_days\": 15\n  },\n\n  \"Apex IT Traders\": {\n    \"product\": \"HP ProBook 440\",\n    \"quantity\": 25,\n    \"processor\": \"Intel i7\",\n    \"ram\": \"16GB\",\n    \"storage\": \"512GB SSD\",\n    \"operating_system\": \"Windows 11 Pro\",\n    \"unit_price_npr\": 96000,\n    \"total_price_npr\": 2400000,\n    \"vat\": \"Included\",\n    \"delivery_days\": 7,\n    \"warranty_years\": 1,\n    \"payment_terms\": \"30 days after delivery\",\n    \"validity_days\": 30\n  }\n}",
+              "type": "object"
+            },
+            {
+              "id": "f90abb53-6878-4daa-a48e-286a11e9971b",
+              "name": "supplier_history",
+              "value": "={\n  \"TechNova Suppliers Pvt. Ltd.\": {\n    \"rating\": 4.6,\n    \"orders_last_year\": 8,\n    \"late_deliveries_last_year\": 0,\n    \"quality_complaints_last_year\": 1,\n    \"relationship_years\": 3\n  },\n\n  \"Digital Hub Nepal Pvt. Ltd.\": {\n    \"rating\": 4.1,\n    \"orders_last_year\": 6,\n    \"late_deliveries_last_year\": 3,\n    \"quality_complaints_last_year\": 0,\n    \"relationship_years\": 2\n  },\n\n  \"Apex IT Traders\": {\n    \"rating\": 4.8,\n    \"orders_last_year\": 5,\n    \"late_deliveries_last_year\": 0,\n    \"quality_complaints_last_year\": 0,\n    \"relationship_years\": 4\n  }\n}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        0,
+        1104
+      ],
+      "id": "84f19c8c-6464-466e-b714-937d48f450b6",
+      "name": "Supplier Data 'Test Scenario 2'"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ae19629a-2aef-4093-aa17-a7db989d10d2",
+              "name": "quotations",
+              "value": "={\n  \"TechNova Suppliers Pvt. Ltd.\": {\n    \"product\": \"Dell Latitude 3550\",\n    \"quantity\": 25,\n    \"processor\": \"Intel i5\",\n    \"ram\": \"16GB\",\n    \"storage\": \"512GB SSD\",\n    \"operating_system\": \"Windows 11 Pro\",\n    \"unit_price_npr\": 92000,\n    \"total_price_npr\": 2300000,\n    \"vat\": \"Included\",\n    \"delivery_days\": 10,\n    \"warranty_years\": 3,\n    \"payment_terms\": \"30 days after delivery\",\n    \"validity_days\": 30\n  },\n\n  \"Digital Hub Nepal Pvt. Ltd.\": {\n    \"product\": \"Lenovo ThinkPad E14\",\n    \"quantity\": 25,\n    \"processor\": \"Intel i5\",\n    \"ram\": \"16GB\",\n    \"storage\": \"512GB SSD\",\n    \"operating_system\": \"Windows 11 Pro\",\n    \"unit_price_npr\": 88000,\n    \"total_price_npr\": 2200000,\n    \"vat\": \"Included\",\n    \"delivery_days\": 21,\n    \"warranty_years\": 2,\n    \"payment_terms\": \"50% advance / 50% on delivery\",\n    \"validity_days\": 15\n  },\n\n  \"Apex IT Traders\": {\n    \"product\": \"HP ProBook 440\",\n    \"quantity\": 25,\n    \"processor\": \"Intel i7\",\n    \"ram\": \"16GB\",\n    \"storage\": \"512GB SSD\",\n    \"operating_system\": \"Windows 11 Pro\",\n    \"unit_price_npr\": 96000,\n    \"total_price_npr\": 2400000,\n    \"vat\": \"Included\",\n    \"delivery_days\": 7,\n    \"warranty_years\": 1,\n    \"payment_terms\": \"30 days after delivery\",\n    \"validity_days\": 30\n  }\n}",
+              "type": "object"
+            },
+            {
+              "id": "f90abb53-6878-4daa-a48e-286a11e9971b",
+              "name": "supplier_history",
+              "value": "={\n  \"TechNova Suppliers Pvt. Ltd.\": {\n    \"rating\": 4.6,\n    \"orders_last_year\": 8,\n    \"late_deliveries_last_year\": 0,\n    \"quality_complaints_last_year\": 1,\n    \"relationship_years\": 3\n  },\n\n  \"Digital Hub Nepal Pvt. Ltd.\": {\n    \"rating\": 4.1,\n    \"orders_last_year\": 6,\n    \"late_deliveries_last_year\": 3,\n    \"quality_complaints_last_year\": 0,\n    \"relationship_years\": 2\n  },\n\n  \"Apex IT Traders\": {\n    \"rating\": 4.8,\n    \"orders_last_year\": 5,\n    \"late_deliveries_last_year\": 0,\n    \"quality_complaints_last_year\": 0,\n    \"relationship_years\": 4\n  }\n}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        800,
+        352
+      ],
+      "id": "2f0360fa-4bd3-4f48-a58e-5e08f5c85a6a",
+      "name": "Supplier Data 'BaseLine'"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c0defd3b-e151-4c06-bee4-fc7515ba399f",
+              "name": "purchase_request",
+              "value": "={\n  \"company\": \"Everest Manufacturing Pvt. Ltd.\",\n  \"department\": \"Operations\",\n  \"requesting_department\": \"Administration\",\n  \"quantity\": 25,\n  \"maximum_budget_npr\": 2500000,\n  \"required_delivery_days\": 14,\n  \"minimum_warranty_years\": 3,\n  \"payment_preference\": \"30 days after delivery\",\n  \"minimum_ram_gb\": 16,\n  \"minimum_storage\": \"512 GB SSD\",\n  \"minimum_processor\": \"Intel Core i5 / equivalent or higher\",\n  \"required_operating_system\": \"Licensed Windows 11 Pro\"\n}",
+              "type": "object"
+            },
+            {
+              "id": "e9452162-0b45-40ec-833d-91333d89b120",
+              "name": "operations_policy",
+              "value": "={\n  \"budget_rule\": \"Total quotation must not exceed NPR 2,500,000\",\n  \"specification_rule\": \"Supplier must meet all minimum laptop specifications\",\n  \"delivery_preference\": \"Delivery within 14 days is preferred\",\n  \"warranty_rule\": \"Minimum 3-year warranty is required\",\n  \"payment_preference\": \"30-day payment after delivery is preferred\",\n  \"supplier_rating_rule\": \"Supplier rating below 3/5 requires management review\",\n  \"late_delivery_rule\": \"More than 2 late deliveries in the previous year must be flagged\",\n  \"missing_information_rules\": [\n    \"Missing warranty information must be flagged\",\n    \"Missing tax information must be flagged\",\n    \"Missing delivery information must be flagged\",\n    \"Missing payment information must be flagged\"\n  ],\n  \"human_decision_rule\": \"AI may recommend a supplier, but the Operations Manager makes the final approval decision\",\n  \"uncertainty_rule\": \"Unclear or unsupported information must be flagged rather than invented\"\n}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        0,
+        880
+      ],
+      "id": "f89f1680-2205-4f6c-a8b3-6896118a186f",
+      "name": "Business Data 'Test Scenario 3'"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ae19629a-2aef-4093-aa17-a7db989d10d2",
+              "name": "quotations",
+              "value": "={\n  \"TechNova Suppliers Pvt. Ltd.\": {\n    \"product\": \"Dell Latitude 3550\",\n    \"quantity\": 25,\n    \"processor\": \"Intel i5\",\n    \"ram\": \"16GB\",\n    \"storage\": \"512GB SSD\",\n    \"operating_system\": \"Windows 11 Pro\",\n    \"unit_price_npr\": 92000,\n    \"total_price_npr\": 2300000,\n    \"vat\": \"Included\",\n    \"delivery_days\": 20,\n    \"warranty_years\": 3,\n    \"payment_terms\": \"30 days after delivery\",\n    \"validity_days\": 30\n  },\n\n  \"Digital Hub Nepal Pvt. Ltd.\": {\n    \"product\": \"Lenovo ThinkPad E14\",\n    \"quantity\": 25,\n    \"processor\": \"Intel i5\",\n    \"ram\": \"16GB\",\n    \"storage\": \"512GB SSD\",\n    \"operating_system\": \"Windows 11 Pro\",\n    \"unit_price_npr\": 88000,\n    \"total_price_npr\": 2200000,\n    \"vat\": \"Included\",\n    \"delivery_days\": 21,\n    \"warranty_years\": 2,\n    \"payment_terms\": \"50% advance / 50% on delivery\",\n    \"validity_days\": 15\n  },\n\n  \"Apex IT Traders\": {\n    \"product\": \"HP ProBook 440\",\n    \"quantity\": 25,\n    \"processor\": \"Intel i7\",\n    \"ram\": \"16GB\",\n    \"storage\": \"512GB SSD\",\n    \"operating_system\": \"Windows 11 Pro\",\n    \"unit_price_npr\": 96000,\n    \"total_price_npr\": 2400000,\n    \"vat\": \"Included\",\n    \"delivery_days\": 7,\n    \"warranty_years\": 1,\n    \"payment_terms\": \"30 days after delivery\",\n    \"validity_days\": 30\n  }\n}",
+              "type": "object"
+            },
+            {
+              "id": "f90abb53-6878-4daa-a48e-286a11e9971b",
+              "name": "supplier_history",
+              "value": "={\n  \"TechNova Suppliers Pvt. Ltd.\": {\n    \"rating\": 4.6,\n    \"orders_last_year\": 8,\n    \"late_deliveries_last_year\": 0,\n    \"quality_complaints_last_year\": 1,\n    \"relationship_years\": 3\n  },\n\n  \"Digital Hub Nepal Pvt. Ltd.\": {\n    \"rating\": 4.1,\n    \"orders_last_year\": 6,\n    \"late_deliveries_last_year\": 3,\n    \"quality_complaints_last_year\": 0,\n    \"relationship_years\": 2\n  },\n\n  \"Apex IT Traders\": {\n    \"rating\": 4.8,\n    \"orders_last_year\": 5,\n    \"late_deliveries_last_year\": 0,\n    \"quality_complaints_last_year\": 0,\n    \"relationship_years\": 4\n  }\n}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        0,
+        1328
+      ],
+      "id": "82fb4f6b-4cfd-4116-9bba-fb68db83d692",
+      "name": "Supplier Data 'Test Scenario 4'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Business Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Business Data": {
+      "main": [
+        [
+          {
+            "node": "Requirements & Policy Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Requirements & Policy Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requirements & Policy Agent": {
+      "main": [
+        [
+          {
+            "node": "Supplier Data 'BaseLine'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Quotation Analysis Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quotation Analysis Agent": {
+      "main": [
+        [
+          {
+            "node": "Prepare Quotation Analysis Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supplier History Agent": {
+      "main": [
+        [
+          {
+            "node": "Prepare Supplier History Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Supplier History Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Risk & Compliance Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Risk & Compliance Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Quotation Analysis Output": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Supplier History Output": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Risk & Compliance Agent": {
+      "main": [
+        [
+          {
+            "node": "Supplier Evaluation Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Supplier Evaluation Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supplier Evaluation Agent": {
+      "main": [
+        [
+          {
+            "node": "Supervisor / Reporting Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Supervisor / Reporting Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supervisor / Reporting Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Final Decision - Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Final Decision - Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supplier Data 'Test Scenario 2'": {
+      "main": [
+        []
+      ]
+    },
+    "Supplier Data 'BaseLine'": {
+      "main": [
+        [
+          {
+            "node": "Quotation Analysis Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Supplier History Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Business Data 'Test Scenario 3'": {
+      "main": [
+        []
+      ]
+    },
+    "Supplier Data 'Test Scenario 4'": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
